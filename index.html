@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Materiais de Expediente</title>
+<link rel="shortcut icon" href="../estoque.ico" type="image/x-icon">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+/* === RESET & VARIABLES === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy: #1a2744;
+  --navy-light: #243354;
+  --navy-mid: #2d3f66;
+  --slate: #64748b;
+  --slate-light: #94a3b8;
+  --cream: #f8f7f4;
+  --white: #ffffff;
+  --sand: #f1efe9;
+  --border: #e2e0d8;
+  --border-light: #eeedea;
+  --green: #16a34a;
+  --green-bg: #f0fdf4;
+  --green-border: #bbf7d0;
+  --red: #dc2626;
+  --red-bg: #fef2f2;
+  --red-border: #fecaca;
+  --amber: #d97706;
+  --amber-bg: #fffbeb;
+  --amber-border: #fde68a;
+  --blue: #2563eb;
+  --blue-bg: #eff6ff;
+  --shadow-sm: 0 1px 2px rgba(26,39,68,0.06);
+  --shadow-md: 0 4px 12px rgba(26,39,68,0.08);
+  --shadow-lg: 0 8px 30px rgba(26,39,68,0.12);
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: #1e293b;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === NOISE TEXTURE OVERLAY === */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* === HEADER === */
+.header {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 60%, var(--navy-mid) 100%);
+  color: white;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+.header::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #c9a84c, #e8c86e, #c9a84c);
+}
+.header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  position: relative;
+}
+.header-logo {
+  width: 52px;
+  height: 52px;
+  border: 2px solid rgba(201,168,76,0.5);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.07);
+  flex-shrink: 0;
+}
+.header-logo svg { color: #e8c86e; }
+.header-text h1 {
+  font-family:  'serif';
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+.header-text p {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.55);
+  font-weight: 400;
+  margin-top: 3px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+.btn-header {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.85);
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 0.2s;
+}
+.btn-header:hover {
+  background: rgba(255,255,255,0.18);
+  color: white;
+}
+
+/* === MAIN CONTAINER === */
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 32px 60px;
+}
+
+/* === DASHBOARD CARDS === */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+  animation: fadeUp 0.5s ease;
+}
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.25s, transform 0.25s;
+}
+.card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+.card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.card-icon.blue { background: var(--blue-bg); color: var(--blue); }
+.card-icon.green { background: var(--green-bg); color: var(--green); }
+.card-icon.red { background: var(--red-bg); color: var(--red); }
+.card-icon.amber { background: var(--amber-bg); color: var(--amber); }
+.card-value {
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.card-label {
+  font-size: 0.78rem;
+  color: var(--slate);
+  font-weight: 500;
+}
+
+/* === TABS === */
+.tabs-bar {
+  display: flex;
+  gap: 4px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px;
+  margin-bottom: 20px;
+  animation: fadeUp 0.55s ease;
+}
+.tab-btn {
+  flex: 1;
+  padding: 11px 16px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--slate);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.tab-btn:hover { color: var(--navy); background: var(--sand); }
+.tab-btn.active {
+  background: var(--navy);
+  color: white;
+  box-shadow: var(--shadow-sm);
+}
+
+/* === PANELS === */
+.panel { display: none; animation: fadeUp 0.35s ease; }
+.panel.active { display: block; }
+
+/* === FORMS === */
+.form-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+  margin-bottom: 20px;
+}
+.form-title {
+  font-family: 'serif';
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--navy);
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.form-title .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.form-title .dot.green { background: var(--green); }
+.form-title .dot.red { background: var(--red); }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--slate);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.form-input, .form-select, .form-textarea {
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.88rem;
+  color: #1e293b;
+  background: var(--white);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(26,39,68,0.08);
+}
+.form-input.error, .form-select.error {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(220,38,38,0.08);
+}
+.form-textarea { resize: vertical; min-height: 60px; }
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.btn {
+  padding: 10px 22px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 0.2s;
+}
+.btn-primary {
+  background: var(--navy);
+  color: white;
+}
+.btn-primary:hover { background: var(--navy-light); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn-secondary {
+  background: var(--sand);
+  color: var(--slate);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: var(--border-light); }
+.btn-green { background: var(--green); color: white; }
+.btn-green:hover { background: #15803d; }
+.btn-red { background: var(--red); color: white; }
+.btn-red:hover { background: #b91c1c; }
+
+/* === TABLES === */
+.table-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.table-header {
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-light);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.table-header h3 {
+  font-family: 'serif';
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+.filters {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.filter-input {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.8rem;
+  outline: none;
+  min-width: 150px;
+}
+.filter-input:focus { border-color: var(--navy); }
+.filter-select {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.8rem;
+  outline: none;
+  background: white;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+thead th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--slate);
+  background: var(--sand);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+thead th:hover { color: var(--navy); }
+thead th .sort-icon { display: inline-block; margin-left: 4px; opacity: 0.4; font-size: 0.65rem; }
+tbody td {
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+tbody tr { transition: background 0.15s; }
+tbody tr:hover { background: rgba(241,239,233,0.5); }
+tbody tr:last-child td { border-bottom: none; }
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.badge-entrada {
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid var(--green-border);
+}
+.badge-saida {
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1px solid var(--red-border);
+}
+.badge-alerta {
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+}
+.stock-low {
+  color: var(--red);
+  font-weight: 700;
+}
+.stock-warn {
+  color: var(--amber);
+  font-weight: 600;
+}
+.stock-ok {
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--slate-light);
+}
+.empty-state i { margin-bottom: 12px; opacity: 0.4; }
+.empty-state p { font-size: 0.88rem; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  padding: 14px 22px;
+  border-radius: var(--radius-sm);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(100px);
+  opacity: 0;
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { background: var(--green); }
+.toast.error { background: var(--red); }
+
+/* Delete btn in table */
+.btn-delete {
+  background: none;
+  border: none;
+  color: var(--slate-light);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+}
+.btn-delete:hover { color: var(--red); background: var(--red-bg); }
+
+/* Animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Print */
+@media print {
+  body { background: white; }
+  body::before { display: none; }
+  .header::after { display: none; }
+  .tabs-bar, .form-card, .header-actions, .btn-delete, .filters, .form-actions { display: none !important; }
+  .panel { display: block !important; }
+  .container { padding: 0 16px; }
+  .dashboard { grid-template-columns: repeat(4, 1fr); }
+  .card { box-shadow: none; border: 1px solid #ddd; }
+  .table-card { box-shadow: none; break-inside: avoid; margin-bottom: 20px; }
+  table { font-size: 0.75rem; }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .dashboard { grid-template-columns: repeat(2, 1fr); }
+  .header-inner { padding: 20px; }
+  .container { padding: 20px; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .dashboard { grid-template-columns: 1fr; }
+  .tabs-bar { flex-wrap: wrap; }
+  .tab-btn { font-size: 0.78rem; padding: 9px 10px; }
+  .header-text h1 { font-size: 1.2rem; }
+  .header-actions { display: none; }
+  .table-card { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-logo">
+      <i data-lucide="archive" style="width:26px;height:26px"></i>
+    </div>
+    <div class="header-text">
+      <h1>Controle de Materiais de Expediente</h1>
+      <p>Secretaria Administrativa</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-header" onclick="window.print()">
+        <i data-lucide="printer" style="width:15px;height:15px"></i> Imprimir Relatório
+      </button>
+      <button class="btn-header" onclick="exportCSV()">
+        <i data-lucide="download" style="width:15px;height:15px"></i> Exportar CSV
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="dashboard" id="dashboard">
+    </div>
+
+  <div class="tabs-bar">
+    <button class="tab-btn active" data-tab="entrada" onclick="switchTab('entrada')">
+      <i data-lucide="package-plus" style="width:16px;height:16px"></i> Entrada
+    </button>
+    <button class="tab-btn" data-tab="saida" onclick="switchTab('saida')">
+      <i data-lucide="package-minus" style="width:16px;height:16px"></i> Saída
+    </button>
+    <button class="tab-btn" data-tab="estoque" onclick="switchTab('estoque')">
+      <i data-lucide="boxes" style="width:16px;height:16px"></i> Estoque
+    </button>
+    <button class="tab-btn" data-tab="historico" onclick="switchTab('historico')">
+      <i data-lucide="clock" style="width:16px;height:16px"></i> Histórico
+    </button>
+  </div>
+
+  <div class="panel active" id="panel-entrada">
+    <div class="form-card">
+      <div class="form-title"><span class="dot green"></span> Registrar Entrada de Material</div>
+      <form id="form-entrada" onsubmit="return handleEntrada(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Data *</label>
+            <input type="date" class="form-input" id="ent-data" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Material / Descrição *</label>
+            <input type="text" class="form-input" id="ent-material" placeholder="Ex: Papel A4" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quantidade *</label>
+            <input type="number" class="form-input" id="ent-qtd" min="1" placeholder="0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unidade *</label>
+            <select class="form-select" id="ent-unidade" required>
+              <option value="">Selecione</option>
+              <option value="un">Unidade (un)</option>
+              <option value="cx">Caixa (cx)</option>
+              <option value="pct">Pacote (pct)</option>
+              <option value="resma">Resma</option>
+              <option value="rolo">Rolo</option>
+              <option value="litro">Litro</option>
+              <option value="kg">Quilograma (kg)</option>
+              <option value="fl">Folha (fl)</option>
+              <option value="par">Par</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fornecedor / Origem</label>
+            <input type="text" class="form-input" id="ent-fornecedor" placeholder="Ex: Papelaria Central">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Responsável pelo Recebimento *</label>
+            <input type="text" class="form-input" id="ent-responsavel" placeholder="Nome completo" required>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Observações</label>
+            <textarea class="form-textarea" id="ent-obs" placeholder="Informações adicionais..."></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="reset" class="btn btn-secondary">Limpar</button>
+          <button type="submit" class="btn btn-green"><i data-lucide="check" style="width:16px;height:16px"></i> Registrar Entrada</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-saida">
+    <div class="form-card">
+      <div class="form-title"><span class="dot red"></span> Registrar Saída de Material</div>
+      <form id="form-saida" onsubmit="return handleSaida(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Data *</label>
+            <input type="date" class="form-input" id="sai-data" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Material / Descrição *</label>
+            <select class="form-select" id="sai-material" required>
+              <option value="">Selecione o material</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quantidade *</label>
+            <input type="number" class="form-input" id="sai-qtd" min="1" placeholder="0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unidade</label>
+            <input type="text" class="form-input" id="sai-unidade" readonly placeholder="Automático">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Destino / Setor Solicitante *</label>
+            <input type="text" class="form-input" id="sai-destino" placeholder="Ex: Departamento Financeiro" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Responsável pela Retirada *</label>
+            <input type="text" class="form-input" id="sai-responsavel" placeholder="Nome completo" required>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Observações</label>
+            <textarea class="form-textarea" id="sai-obs" placeholder="Informações adicionais..."></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="reset" class="btn btn-secondary">Limpar</button>
+          <button type="submit" class="btn btn-red"><i data-lucide="arrow-up-right" style="width:16px;height:16px"></i> Registrar Saída</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-estoque">
+    <div class="table-card">
+      <div class="table-header">
+        <h3>Estoque Atual</h3>
+        <div class="filters">
+          <input type="text" class="filter-input" id="filter-estoque" placeholder="Buscar material..." oninput="renderEstoque()">
+        </div>
+      </div>
+      <div id="estoque-table-wrap">
+        </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-historico">
+    <div class="table-card">
+      <div class="table-header">
+        <h3>Histórico de Movimentações</h3>
+        <div class="filters">
+          <select class="filter-select" id="filter-tipo" onchange="renderHistorico()">
+            <option value="">Todos os tipos</option>
+            <option value="entrada">Entradas</option>
+            <option value="saida">Saídas</option>
+          </select>
+          <input type="text" class="filter-input" id="filter-material" placeholder="Buscar material..." oninput="renderHistorico()">
+          <input type="date" class="filter-input" id="filter-data" onchange="renderHistorico()" style="min-width:130px">
+        </div>
+      </div>
+      <div id="historico-table-wrap">
+        </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA LAYER =====
+function getData() {
+  return JSON.parse(localStorage.getItem('mat_movimentacoes') || '[]');
+}
+function saveData(data) {
+  localStorage.setItem('mat_movimentacoes', JSON.stringify(data));
+}
+
+// ===== NORMALIZATION =====
+function normalizeMaterial(material) {
+  return String(material || "").trim().toLowerCase();
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', () => {
+  lucide.createIcons();
+  document.getElementById('ent-data').valueAsDate = new Date();
+  document.getElementById('sai-data').valueAsDate = new Date();
+  renderAll();
+});
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  if (tab === 'saida') populateMaterialSelect();
+  if (tab === 'estoque') renderEstoque();
+  if (tab === 'historico') renderHistorico();
+  lucide.createIcons();
+}
+
+// ===== ENTRADA =====
+function handleEntrada(e) {
+  e.preventDefault();
+  const mov = {
+    id: Date.now(),
+    tipo: 'entrada',
+    data: document.getElementById('ent-data').value,
+    material: document.getElementById('ent-material').value.trim(),
+    quantidade: parseInt(document.getElementById('ent-qtd').value),
+    unidade: document.getElementById('ent-unidade').value,
+    origem: document.getElementById('ent-fornecedor').value.trim(),
+    responsavel: document.getElementById('ent-responsavel').value.trim(),
+    obs: document.getElementById('ent-obs').value.trim()
+  };
+  if (!mov.material || !mov.quantidade || !mov.unidade || !mov.responsavel) return;
+  const data = getData();
+  data.push(mov);
+  saveData(data);
+  e.target.reset();
+  document.getElementById('ent-data').valueAsDate = new Date();
+  showToast('Entrada registrada com sucesso!', 'success');
+  renderAll();
+}
+
+// ===== SAÍDA =====
+function handleSaida(e) {
+  e.preventDefault();
+  const materialKey = document.getElementById('sai-material').value; 
+  const qtd = parseInt(document.getElementById('sai-qtd').value);
+  if (!materialKey || !qtd) return;
+  
+  const estoque = calcEstoque();
+  const normalizedKey = normalizeMaterial(materialKey);
+  const item = estoque[normalizedKey];
+  
+  if (!item || item.saldo < qtd) {
+    showToast('Estoque insuficiente! Saldo disponível: ' + (item ? item.saldo : 0), 'error');
+    return;
+  }
+  const mov = {
+    id: Date.now(),
+    tipo: 'saida',
+    data: document.getElementById('sai-data').value,
+    material: item.material, 
+    quantidade: qtd,
+    unidade: item.unidade,
+    destino: document.getElementById('sai-destino').value.trim(),
+    responsavel: document.getElementById('sai-responsavel').value.trim(),
+    obs: document.getElementById('sai-obs').value.trim()
+  };
+  if (!mov.destino || !mov.responsavel) return;
+  const data = getData();
+  data.push(mov);
+  saveData(data);
+  e.target.reset();
+  document.getElementById('sai-data').valueAsDate = new Date();
+  showToast('Saída registrada com sucesso!', 'success');
+  renderAll();
+}
+
+// ===== CÁLCULOS =====
+function calcEstoque() {
+  const data = getData();
+  const map = {};
+  data.forEach(m => {
+    const key = normalizeMaterial(m.material);
+    if (!map[key]) {
+      map[key] = { material: m.material, unidade: m.unidade, entradas: 0, saidas: 0, saldo: 0 };
+    }
+    if (m.tipo === 'entrada') {
+      map[key].entradas += m.quantidade;
+    } else {
+      map[key].saidas += m.quantidade;
+    }
+    map[key].saldo = map[key].entradas - map[key].saidas;
+  });
+  return map;
+}
+
+function getMonthStats() {
+  const data = getData();
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  let entradas = 0, saidas = 0;
+  data.forEach(mov => {
+    const d = new Date(mov.data + 'T00:00:00'); 
+    if (d.getFullYear() === y && d.getMonth() === m) {
+      if (mov.tipo === 'entrada') entradas += mov.quantidade;
+      else saidas += mov.quantidade;
+    }
+  });
+  return { entradas, saidas };
+}
+
+// ===== RENDER ALL =====
+function renderAll() {
+  renderDashboard();
+  renderEstoque();
+  renderHistorico();
+  populateMaterialSelect();
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const estoque = calcEstoque();
+  const stats = getMonthStats();
+  const items = Object.values(estoque);
+  const totalItens = items.filter(i => i.saldo > 0).length;
+  const lowStock = items.filter(i => i.saldo > 0 && i.saldo < 5).length;
+  document.getElementById('dashboard').innerHTML = `
+    <div class="card">
+      <div class="card-icon blue"><i data-lucide="boxes" style="width:20px;height:20px"></i></div>
+      <div class="card-value">${totalItens}</div>
+      <div class="card-label">Itens ativos em Estoque</div>
+    </div>
+    <div class="card">
+      <div class="card-icon green"><i data-lucide="trending-up" style="width:20px;height:20px"></i></div>
+      <div class="card-value">${stats.entradas}</div>
+      <div class="card-label">Entradas do Mês</div>
+    </div>
+    <div class="card">
+      <div class="card-icon red"><i data-lucide="trending-down" style="width:20px;height:20px"></i></div>
+      <div class="card-value">${stats.saidas}</div>
+      <div class="card-label">Saídas do Mês</div>
+    </div>
+    <div class="card">
+      <div class="card-icon amber"><i data-lucide="alert-triangle" style="width:20px;height:20px"></i></div>
+      <div class="card-value">${lowStock}</div>
+      <div class="card-label">Estoque Baixo (&lt; 5)</div>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+// ===== ESTOQUE TABLE =====
+function renderEstoque() {
+  const estoque = calcEstoque();
+  const filter = (document.getElementById('filter-estoque')?.value || '').toLowerCase();
+  let items = Object.values(estoque).filter(i => i.saldo > 0 || i.entradas > 0);
+  if (filter) items = items.filter(i => i.material.toLowerCase().includes(filter));
+  items.sort((a, b) => a.material.localeCompare(b.material));
+  if (!items.length) {
+    document.getElementById('estoque-table-wrap').innerHTML = `<div class="empty-state"><i data-lucide="inbox" style="width:40px;height:40px"></i><p>Nenhum material em estoque</p></div>`;
+    lucide.createIcons();
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>Material</th><th>Unidade</th><th>Entradas</th><th>Saídas</th><th>Saldo</th><th>Status</th>
+  </tr></thead><tbody>`;
+  items.forEach(i => {
+    let cls = 'stock-ok', statusBadge = '<span class="badge badge-entrada">Normal</span>';
+    if (i.saldo < 5 && i.saldo > 0) { cls = 'stock-warn'; statusBadge = '<span class="badge badge-alerta">Baixo</span>'; }
+    if (i.saldo <= 0) { cls = 'stock-low'; statusBadge = '<span class="badge badge-saida">Esgotado</span>'; }
+    html += `<tr>
+      <td style="font-weight:600">${esc(i.material)}</td>
+      <td>${esc(i.unidade)}</td>
+      <td>${i.entradas}</td>
+      <td>${i.saidas}</td>
+      <td class="${cls}">${i.saldo}</td>
+      <td>${statusBadge}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('estoque-table-wrap').innerHTML = html;
+}
+
+// ===== HISTÓRICO TABLE =====
+function renderHistorico() {
+  const data = getData();
+  const fTipo = document.getElementById('filter-tipo')?.value || '';
+  const fMat = (document.getElementById('filter-material')?.value || '').toLowerCase();
+  const fData = document.getElementById('filter-data')?.value || '';
+  let filtered = data.slice().reverse();
+  if (fTipo) filtered = filtered.filter(m => m.tipo === fTipo);
+  if (fMat) filtered = filtered.filter(m => m.material.toLowerCase().includes(fMat));
+  if (fData) filtered = filtered.filter(m => m.data === fData);
+  if (!filtered.length) {
+    document.getElementById('historico-table-wrap').innerHTML = `<div class="empty-state"><i data-lucide="file-x" style="width:40px;height:40px"></i><p>Nenhuma movimentação encontrada</p></div>`;
+    lucide.createIcons();
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>Data</th><th>Tipo</th><th>Material</th><th>Qtd</th><th>Un</th><th>Origem / Destino</th><th>Responsável</th><th>Obs</th><th></th>
+  </tr></thead><tbody>`;
+  filtered.forEach(m => {
+    const badge = m.tipo === 'entrada'
+      ? '<span class="badge badge-entrada">Entrada</span>'
+      : '<span class="badge badge-saida">Saída</span>';
+    const origemDestino = m.tipo === 'entrada' ? (m.origem || '—') : (m.destino || '—');
+    html += `<tr>
+      <td>${formatDate(m.data)}</td>
+      <td>${badge}</td>
+      <td style="font-weight:600">${esc(m.material)}</td>
+      <td>${m.quantidade}</td>
+      <td>${esc(m.unidade)}</td>
+      <td>${esc(origemDestino)}</td>
+      <td>${esc(m.responsavel)}</td>
+      <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(m.obs || '')}">${esc(m.obs || '—')}</td>
+      <td><button class="btn-delete" onclick="deleteMovimentacao(${m.id})" title="Excluir"><i data-lucide="trash-2" style="width:15px;height:15px"></i></button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('historico-table-wrap').innerHTML = html;
+  lucide.createIcons();
+}
+
+// ===== MATERIAL SELECT FOR SAÍDA =====
+function populateMaterialSelect() {
+  const estoque = calcEstoque();
+  const sel = document.getElementById('sai-material');
+  if (!sel) return;
+  const current = sel.value;
+  sel.innerHTML = '<option value="">Selecione o material</option>';
+  Object.values(estoque).filter(i => i.saldo > 0).sort((a, b) => a.material.localeCompare(b.material)).forEach(i => {
+    sel.innerHTML += `<option value="${esc(i.material)}">${esc(i.material)} (saldo: ${i.saldo} ${i.unidade})</option>`;
+  });
+  if (current) sel.value = current;
+  
+  sel.onchange = () => {
+    const key = normalizeMaterial(sel.value);
+    const item = estoque[key];
+    document.getElementById('sai-unidade').value = item ? item.unidade : '';
+  };
+}
+
+// ===== DELETE =====
+function deleteMovimentacao(id) {
+  if (!confirm('Deseja excluir esta movimentação?')) return;
+  let data = getData().filter(m => m.id !== id);
+  saveData(data);
+  showToast('Movimentação excluída', 'success');
+  renderAll();
+}
+
+// ===== EXPORT CSV =====
+function exportCSV() {
+  const data = getData();
+  if (!data.length) { showToast('Nenhum dado para exportar', 'error'); return; }
+  let csv = 'Data,Tipo,Material,Quantidade,Unidade,Origem/Destino,Responsavel,Observacoes\n';
+  data.forEach(m => {
+    const od = m.tipo === 'entrada' ? (m.origem || '') : (m.destino || '');
+    csv += `${m.data},${m.tipo},${csvSafe(m.material)},${m.quantidade},${m.unidade},${csvSafe(od)},${csvSafe(m.responsavel)},${csvSafe(m.obs || '')}\n`;
+  });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'materiais_expediente_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  showToast('Arquivo CSV exportado!', 'success');
+}
+function csvSafe(s) { return '"' + String(s).replace(/"/g, '""') + '"'; }
+
+// ===== TOAST =====
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.className = 'toast ' + type;
+  t.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : 'x-circle'}" style="width:18px;height:18px"></i> ${msg}`;
+  lucide.createIcons();
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== UTILS =====
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function formatDate(s) {
+  if (!s) return '—';
+  const [y, m, d] = s.split('-');
+  return `${d}/${m}/${y}`;
+}
+</script>
+</body>
+</html>
